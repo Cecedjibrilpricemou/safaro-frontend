@@ -1,0 +1,4909 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Safaro Backend API",
+    "version": "0.1.0",
+    "description": "Wontanara — on voyage ensemble. Documentation générée à partir des schémas zod (source de vérité unique, cf. docs/decisions/chore-swagger-docs.md)."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Serveur courant"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "HealthReport": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "example": "ok"
+          },
+          "postgres": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "example": "ok"
+          },
+          "redis": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "example": "ok"
+          }
+        },
+        "required": [
+          "status",
+          "postgres",
+          "redis"
+        ]
+      },
+      "OtpRequestedResponse": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Code OTP envoyé par SMS."
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "ValidationErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "VALIDATION_ERROR"
+              },
+              "message": {
+                "type": "string",
+                "example": "Corps de requête invalide"
+              },
+              "details": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "message"
+                  ]
+                },
+                "example": [
+                  {
+                    "path": "phone",
+                    "message": "Le numéro doit être au format E.164 (ex. +224620000000)"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "details"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "OriginNotAllowedResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "ORIGIN_NOT_ALLOWED"
+              },
+              "message": {
+                "type": "string",
+                "example": "Origine non autorisée"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "TooManyRequestsResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "TOO_MANY_REQUESTS"
+              },
+              "message": {
+                "type": "string",
+                "example": "Trop de tentatives, réessayez plus tard."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "RequestOtpInput": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+[1-9]\\d{7,14}$"
+          }
+        },
+        "required": [
+          "phone"
+        ]
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserProfile"
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "JWT signé, expire après 15 minutes"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Token opaque, à présenter à /auth/refresh. Absent pour un client navigateur (en-tête Origin) : il est alors posé dans le cookie httpOnly `safaro_rt` et n’est jamais lisible par JavaScript"
+          }
+        },
+        "required": [
+          "user",
+          "accessToken"
+        ]
+      },
+      "UserProfile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "cmrhzc0vd0002p8z4xt1y5qaf"
+          },
+          "phone": {
+            "type": "string",
+            "example": "+224620000000"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          },
+          "firstName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Amara"
+          },
+          "lastName": {
+            "type": "string",
+            "nullable": true,
+            "example": "Diallo"
+          }
+        },
+        "required": [
+          "id",
+          "phone",
+          "role",
+          "firstName",
+          "lastName"
+        ]
+      },
+      "Role": {
+        "type": "string",
+        "enum": [
+          "PASSENGER",
+          "DRIVER",
+          "FLEET_OWNER",
+          "AGENT",
+          "OPERATOR",
+          "ADMIN"
+        ]
+      },
+      "OtpInvalidResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "OTP_INVALID"
+              },
+              "message": {
+                "type": "string",
+                "example": "Code OTP invalide ou expiré"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "PhoneBlockedResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "PHONE_BLOCKED"
+              },
+              "message": {
+                "type": "string",
+                "example": "Numéro temporairement bloqué après trop de tentatives invalides"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "VerifyOtpInput": {
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": "string",
+            "pattern": "^\\+[1-9]\\d{7,14}$"
+          },
+          "code": {
+            "type": "string",
+            "pattern": "^\\d{6}$"
+          }
+        },
+        "required": [
+          "phone",
+          "code"
+        ]
+      },
+      "RefreshResponse": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string",
+            "description": "JWT signé, expire après 15 minutes"
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Nouveau token opaque (rotation) : remplace l’ancien. Absent pour un client navigateur, le cookie httpOnly `safaro_rt` est renouvelé à la place"
+          }
+        },
+        "required": [
+          "accessToken"
+        ]
+      },
+      "InvalidRefreshTokenResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "INVALID_REFRESH_TOKEN"
+              },
+              "message": {
+                "type": "string",
+                "example": "Refresh token invalide, expiré ou révoqué"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "RefreshInput": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 20
+          }
+        },
+        "default": {}
+      },
+      "UnauthenticatedResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "UNAUTHENTICATED"
+              },
+              "message": {
+                "type": "string",
+                "example": "Authentification requise"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "LogoutInput": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 20
+          }
+        },
+        "default": {}
+      },
+      "UserNotFoundResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "NOT_FOUND"
+              },
+              "message": {
+                "type": "string",
+                "example": "Utilisateur introuvable"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "UpdateProfileInput": {
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "lastName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        }
+      },
+      "DriverProfile": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "cmrhzc0vd0002p8z4xt1y5qag"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "kycStatus": {
+            "$ref": "#/components/schemas/DriverKycStatus"
+          },
+          "kycReviewNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "isAvailable": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DriverDocument"
+            }
+          },
+          "vehicles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DriverVehicleSummary"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "kycStatus",
+          "kycReviewNote",
+          "isAvailable",
+          "createdAt",
+          "updatedAt",
+          "documents",
+          "vehicles"
+        ]
+      },
+      "DriverKycStatus": {
+        "type": "string",
+        "enum": [
+          "PENDING",
+          "UNDER_REVIEW",
+          "APPROVED",
+          "REJECTED"
+        ]
+      },
+      "DriverDocument": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/KycDocumentType"
+          },
+          "documentNumber": {
+            "type": "string",
+            "description": "Déchiffré à la lecture ; stocké chiffré en base (AES-256-GCM)",
+            "example": "B1234567"
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "type",
+          "documentNumber",
+          "expiresAt",
+          "updatedAt"
+        ]
+      },
+      "KycDocumentType": {
+        "type": "string",
+        "enum": [
+          "DRIVER_LICENSE",
+          "NATIONAL_ID",
+          "VEHICLE_REGISTRATION",
+          "INSURANCE",
+          "PROFILE_PHOTO"
+        ]
+      },
+      "DriverVehicleSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/VehicleCategory"
+          },
+          "plateNumber": {
+            "type": "string",
+            "example": "RC-1234-AB"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "plateNumber",
+          "isActive"
+        ]
+      },
+      "VehicleCategory": {
+        "type": "string",
+        "enum": [
+          "SEDAN",
+          "SUV",
+          "VAN",
+          "MINIBUS",
+          "MOTO"
+        ]
+      },
+      "ForbiddenResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "FORBIDDEN"
+              },
+              "message": {
+                "type": "string",
+                "example": "Accès refusé"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "DriverAlreadyExistsResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "DRIVER_ALREADY_EXISTS"
+              },
+              "message": {
+                "type": "string",
+                "example": "Un profil chauffeur existe déjà pour cet utilisateur"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "DriverNotFoundResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "DRIVER_NOT_FOUND"
+              },
+              "message": {
+                "type": "string",
+                "example": "Profil chauffeur introuvable"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "SubmitKycDocumentInput": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "DRIVER_LICENSE",
+              "NATIONAL_ID",
+              "VEHICLE_REGISTRATION",
+              "INSURANCE",
+              "PROFILE_PHOTO"
+            ]
+          },
+          "documentNumber": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "type",
+          "documentNumber"
+        ]
+      },
+      "DriverNotEligibleResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "DRIVER_NOT_ELIGIBLE"
+              },
+              "message": {
+                "type": "string",
+                "example": "Le chauffeur ne remplit pas les conditions pour être disponible"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "SetAvailabilityInput": {
+        "type": "object",
+        "properties": {
+          "isAvailable": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isAvailable"
+        ]
+      },
+      "InvalidKycTransitionResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "INVALID_KYC_TRANSITION"
+              },
+              "message": {
+                "type": "string",
+                "example": "Transition PENDING → APPROVED non autorisée"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "ReviewKycInput": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "UNDER_REVIEW",
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "Vehicle": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "cmrhzc0vd0002p8z4xt1y5qah"
+          },
+          "driverId": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "$ref": "#/components/schemas/VehicleCategory"
+          },
+          "plateNumber": {
+            "type": "string",
+            "example": "RC-1234-AB"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "driverId",
+          "ownerId",
+          "category",
+          "plateNumber",
+          "isActive",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "PlateAlreadyExistsResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "PLATE_ALREADY_EXISTS"
+              },
+              "message": {
+                "type": "string",
+                "example": "Cette plaque d’immatriculation est déjà enregistrée"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "VehicleCategoryDisabledResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "VEHICLE_CATEGORY_DISABLED"
+              },
+              "message": {
+                "type": "string",
+                "example": "Cette catégorie de véhicule est désactivée en configuration"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "CreateVehicleInput": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "SEDAN",
+              "SUV",
+              "VAN",
+              "MINIBUS",
+              "MOTO"
+            ]
+          },
+          "plateNumber": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 20
+          },
+          "ownerId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "category",
+          "plateNumber"
+        ]
+      },
+      "VehicleNotFoundResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "VEHICLE_NOT_FOUND"
+              },
+              "message": {
+                "type": "string",
+                "example": "Véhicule introuvable"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "UpdateVehicleInput": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": [
+              "SEDAN",
+              "SUV",
+              "VAN",
+              "MINIBUS",
+              "MOTO"
+            ]
+          },
+          "plateNumber": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 20
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "ownerId": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1
+          }
+        }
+      },
+      "Zone": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "cmrhzc0vd0002p8z4xt1y5qai"
+          },
+          "code": {
+            "type": "string",
+            "example": "AEROPORT"
+          },
+          "name": {
+            "type": "string",
+            "example": "Aéroport de Gbessia"
+          },
+          "isAirport": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "isAirport",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "InvalidZoneGeometryResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "INVALID_ZONE_GEOMETRY"
+              },
+              "message": {
+                "type": "string",
+                "example": "Le polygone fourni n’est pas une géométrie valide"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "ZoneCodeAlreadyExistsResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "ZONE_CODE_ALREADY_EXISTS"
+              },
+              "message": {
+                "type": "string",
+                "example": "Ce code de zone est déjà utilisé"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "CreateZoneInput": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 32,
+            "pattern": "^[A-Z0-9_]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "isAirport": {
+            "type": "boolean",
+            "default": false
+          },
+          "boundary": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Polygon"
+                ]
+              },
+              "coordinates": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -180,
+                          "maximum": 180
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -90,
+                          "maximum": 90
+                        }
+                      ]
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "minItems": 4
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "type",
+              "coordinates"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "boundary"
+        ]
+      },
+      "ZoneNotFoundResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "ZONE_NOT_FOUND"
+              },
+              "message": {
+                "type": "string",
+                "example": "Zone introuvable"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "UpdateZoneInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "isAirport": {
+            "type": "boolean"
+          },
+          "boundary": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Polygon"
+                ]
+              },
+              "coordinates": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -180,
+                          "maximum": 180
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -90,
+                          "maximum": 90
+                        }
+                      ]
+                    },
+                    "minItems": 2,
+                    "maxItems": 2
+                  },
+                  "minItems": 4
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "type",
+              "coordinates"
+            ]
+          }
+        }
+      },
+      "PointNotInAnyZoneResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "POINT_NOT_IN_ANY_ZONE"
+              },
+              "message": {
+                "type": "string",
+                "example": "Aucune zone connue ne contient ce point"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "ResolveZoneInput": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
+        ]
+      },
+      "FareRule": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "cmrhzc0vd0002p8z4xt1y5qaj"
+          },
+          "zoneId": {
+            "type": "string"
+          },
+          "vehicleCategory": {
+            "$ref": "#/components/schemas/VehicleCategory"
+          },
+          "basePriceGnf": {
+            "type": "string",
+            "description": "Montant en GNF, entier (sérialisé en string, BigInt en base)",
+            "example": "150000"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "zoneId",
+          "vehicleCategory",
+          "basePriceGnf",
+          "isActive",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "FareRuleAlreadyExistsResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "FARE_RULE_ALREADY_EXISTS"
+              },
+              "message": {
+                "type": "string",
+                "example": "Une grille tarifaire existe déjà pour cette zone et cette catégorie"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "CreateFareRuleInput": {
+        "type": "object",
+        "properties": {
+          "zoneId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "vehicleCategory": {
+            "type": "string",
+            "enum": [
+              "SEDAN",
+              "SUV",
+              "VAN",
+              "MINIBUS",
+              "MOTO"
+            ]
+          },
+          "basePriceGnf": {
+            "type": "string",
+            "pattern": "^d+$"
+          }
+        },
+        "required": [
+          "zoneId",
+          "vehicleCategory",
+          "basePriceGnf"
+        ]
+      },
+      "FareRuleNotFoundResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "FARE_RULE_NOT_FOUND"
+              },
+              "message": {
+                "type": "string",
+                "example": "Grille tarifaire introuvable"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "UpdateFareRuleInput": {
+        "type": "object",
+        "properties": {
+          "vehicleCategory": {
+            "type": "string",
+            "enum": [
+              "SEDAN",
+              "SUV",
+              "VAN",
+              "MINIBUS",
+              "MOTO"
+            ]
+          },
+          "basePriceGnf": {
+            "type": "string",
+            "pattern": "^d+$"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BaggageSurchargeTier": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "cmrhzc0vd0002p8z4xt1y5qak"
+          },
+          "minBags": {
+            "type": "integer"
+          },
+          "maxBags": {
+            "type": "integer",
+            "nullable": true,
+            "description": "null = palier ouvert (ex. « 3 bagages ou plus »)"
+          },
+          "surchargeGnf": {
+            "type": "string",
+            "example": "10000"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "minBags",
+          "maxBags",
+          "surchargeGnf",
+          "isActive",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "BaggageTierOverlapResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "BAGGAGE_TIER_OVERLAP"
+              },
+              "message": {
+                "type": "string",
+                "example": "Ce palier chevauche un palier de supplément bagages existant"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "CreateBaggageTierInput": {
+        "type": "object",
+        "properties": {
+          "minBags": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999
+          },
+          "maxBags": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 999
+          },
+          "surchargeGnf": {
+            "type": "string",
+            "pattern": "^d+$"
+          }
+        },
+        "required": [
+          "minBags",
+          "maxBags",
+          "surchargeGnf"
+        ]
+      },
+      "BaggageTierNotFoundResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "BAGGAGE_TIER_NOT_FOUND"
+              },
+              "message": {
+                "type": "string",
+                "example": "Palier de supplément bagages introuvable"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "UpdateBaggageTierInput": {
+        "type": "object",
+        "properties": {
+          "minBags": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999
+          },
+          "maxBags": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 999
+          },
+          "surchargeGnf": {
+            "type": "string",
+            "pattern": "^d+$"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Quote": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "cmrhzc0vd0002p8z4xt1y5qal"
+          },
+          "originZoneCode": {
+            "type": "string",
+            "example": "AEROPORT"
+          },
+          "destinationZoneCode": {
+            "type": "string",
+            "example": "KALOUM"
+          },
+          "vehicleCategory": {
+            "$ref": "#/components/schemas/VehicleCategory"
+          },
+          "baggageCount": {
+            "type": "integer"
+          },
+          "basePriceGnf": {
+            "type": "string",
+            "example": "150000"
+          },
+          "baggageSurchargeGnf": {
+            "type": "string",
+            "example": "10000"
+          },
+          "totalPriceGnf": {
+            "type": "string",
+            "example": "160000"
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "HMAC-SHA256 des données du devis, à revalider par le module rides (étape 5)"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Fin de validité du verrouillage tarifaire (RF-03)"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "originZoneCode",
+          "destinationZoneCode",
+          "vehicleCategory",
+          "baggageCount",
+          "basePriceGnf",
+          "baggageSurchargeGnf",
+          "totalPriceGnf",
+          "fingerprint",
+          "expiresAt",
+          "createdAt"
+        ]
+      },
+      "InvalidRouteResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "INVALID_ROUTE"
+              },
+              "message": {
+                "type": "string",
+                "example": "Seuls les trajets aéroport ↔ zone sont pris en charge en Phase 1"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "CreateQuoteInput": {
+        "type": "object",
+        "properties": {
+          "originLat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "originLng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "destinationLat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "destinationLng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "vehicleCategory": {
+            "type": "string",
+            "enum": [
+              "SEDAN",
+              "SUV",
+              "VAN",
+              "MINIBUS",
+              "MOTO"
+            ]
+          },
+          "baggageCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999
+          }
+        },
+        "required": [
+          "originLat",
+          "originLng",
+          "destinationLat",
+          "destinationLng",
+          "vehicleCategory",
+          "baggageCount"
+        ]
+      },
+      "Ride": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "cmrhzc0vd0002p8z4xt1y5qam"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RideStatus"
+          },
+          "quoteId": {
+            "type": "string"
+          },
+          "bookedById": {
+            "type": "string",
+            "description": "Payeur (RF-06), toujours un compte authentifié"
+          },
+          "passengerId": {
+            "type": "string",
+            "nullable": true,
+            "description": "null si le passager n’a pas de compte (diaspora)"
+          },
+          "passengerPhone": {
+            "type": "string",
+            "example": "+224620000001"
+          },
+          "passengerFirstName": {
+            "type": "string",
+            "nullable": true
+          },
+          "passengerLastName": {
+            "type": "string",
+            "nullable": true
+          },
+          "driverId": {
+            "type": "string",
+            "nullable": true
+          },
+          "vehicleId": {
+            "type": "string",
+            "nullable": true
+          },
+          "originZoneId": {
+            "type": "string"
+          },
+          "destinationZoneId": {
+            "type": "string"
+          },
+          "vehicleCategory": {
+            "$ref": "#/components/schemas/VehicleCategory"
+          },
+          "baggageCount": {
+            "type": "integer"
+          },
+          "priceGnf": {
+            "type": "string",
+            "description": "Prix verrouillé à la réservation (RF-03), entier en GNF",
+            "example": "160000"
+          },
+          "scheduledAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "null = réservation immédiate ; sinon entre J-30 et H-0h30 (RF-01)"
+          },
+          "flightNumber": {
+            "type": "string",
+            "nullable": true,
+            "example": "AF530"
+          },
+          "handshakeAttempts": {
+            "type": "integer"
+          },
+          "handshakeVerifiedAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "cancelledById": {
+            "type": "string",
+            "nullable": true
+          },
+          "cancellationReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "quoteId",
+          "bookedById",
+          "passengerId",
+          "passengerPhone",
+          "passengerFirstName",
+          "passengerLastName",
+          "driverId",
+          "vehicleId",
+          "originZoneId",
+          "destinationZoneId",
+          "vehicleCategory",
+          "baggageCount",
+          "priceGnf",
+          "scheduledAt",
+          "flightNumber",
+          "handshakeAttempts",
+          "handshakeVerifiedAt",
+          "cancelledAt",
+          "cancelledById",
+          "cancellationReason",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "RideStatus": {
+        "type": "string",
+        "enum": [
+          "REQUESTED",
+          "ASSIGNED",
+          "DRIVER_EN_ROUTE",
+          "ARRIVED",
+          "IN_PROGRESS",
+          "COMPLETED",
+          "CANCELLED",
+          "DISPUTED"
+        ]
+      },
+      "InvalidPassengerResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "INVALID_PASSENGER"
+              },
+              "message": {
+                "type": "string",
+                "example": "Le passager désigné doit être un utilisateur existant"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "QuoteNotFoundResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "QUOTE_NOT_FOUND"
+              },
+              "message": {
+                "type": "string",
+                "example": "Devis introuvable"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "QuoteAlreadyConsumedResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "QUOTE_ALREADY_CONSUMED"
+              },
+              "message": {
+                "type": "string",
+                "example": "Ce devis a déjà été utilisé pour une réservation"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "QuoteExpiredResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "QUOTE_EXPIRED"
+              },
+              "message": {
+                "type": "string",
+                "example": "Ce devis a expiré, merci de demander un nouveau devis"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "CreateRideInput": {
+        "type": "object",
+        "properties": {
+          "quoteId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "passengerPhone": {
+            "type": "string",
+            "pattern": "^\\+[1-9]\\d{7,14}$"
+          },
+          "passengerFirstName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "passengerLastName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "passengerId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scheduledAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time"
+          },
+          "flightNumber": {
+            "type": "string",
+            "pattern": "^[A-Z0-9]{2,3}\\d{1,4}[A-Z]?$"
+          }
+        },
+        "required": [
+          "quoteId",
+          "passengerPhone"
+        ]
+      },
+      "RideAccessForbiddenResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "RIDE_ACCESS_FORBIDDEN"
+              },
+              "message": {
+                "type": "string",
+                "example": "Accès refusé à cette course"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "RideNotFoundResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "RIDE_NOT_FOUND"
+              },
+              "message": {
+                "type": "string",
+                "example": "Course introuvable"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "RideWithHandshakeCode": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Ride"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "handshakeCode": {
+                "type": "string",
+                "description": "Code de validation à 4 chiffres en clair, retourné une seule fois à l’assignation. À transmettre au passager (SMS doublé RF-05, prévu étape 9) — jamais communiqué au chauffeur.",
+                "example": "4821"
+              }
+            },
+            "required": [
+              "handshakeCode"
+            ]
+          }
+        ]
+      },
+      "RideConcurrentModificationResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "RIDE_CONCURRENT_MODIFICATION"
+              },
+              "message": {
+                "type": "string",
+                "example": "La course a été modifiée entre-temps, rechargez-la puis réessayez"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "DriverNotEligibleForAssignmentResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "DRIVER_NOT_ELIGIBLE_FOR_ASSIGNMENT"
+              },
+              "message": {
+                "type": "string",
+                "example": "Le chauffeur ne remplit pas les conditions pour être assigné (KYC approuvé requis)"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "AssignDriverInput": {
+        "type": "object",
+        "properties": {
+          "driverId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "vehicleId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "driverId",
+          "vehicleId"
+        ]
+      },
+      "InvalidRideTransitionResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "INVALID_RIDE_TRANSITION"
+              },
+              "message": {
+                "type": "string",
+                "example": "Transition ASSIGNED → IN_PROGRESS non autorisée"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "InvalidHandshakeCodeResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "INVALID_HANDSHAKE_CODE"
+              },
+              "message": {
+                "type": "string",
+                "example": "Code de validation incorrect"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "HandshakeAttemptsExhaustedResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "HANDSHAKE_ATTEMPTS_EXHAUSTED"
+              },
+              "message": {
+                "type": "string",
+                "example": "Nombre maximal de tentatives de validation atteint, contactez un opérateur"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "StartRideInput": {
+        "type": "object",
+        "properties": {
+          "handshakeCode": {
+            "type": "string",
+            "pattern": "^\\d{4}$"
+          }
+        },
+        "required": [
+          "handshakeCode"
+        ]
+      },
+      "CancellationNotAllowedResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "CANCELLATION_NOT_ALLOWED"
+              },
+              "message": {
+                "type": "string",
+                "example": "Cette course ne peut plus être annulée par ce rôle à ce stade"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "CancelRideInput": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "DisputeRideInput": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Vérifie la disponibilité de l’API et de ses dépendances (Postgres, Redis)",
+        "responses": {
+          "200": {
+            "description": "Toutes les dépendances répondent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthReport"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Au moins une dépendance est indisponible",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthReport"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/otp/request": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Demande l’envoi d’un code OTP par SMS pour un numéro de téléphone",
+        "description": "Sert à la fois l’inscription et la connexion : un même flux, quel que soit l’état du numéro. Le SMS est simulé (mock) en Phase 1.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestOtpInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Code envoyé (ou silencieusement ignoré si le format est valide mais le numéro inconnu du provider)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpRequestedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Numéro de téléphone absent du format E.164",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requête navigateur depuis une origine hors liste blanche CORS_ALLOWED_ORIGINS (anti-CSRF)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OriginNotAllowedResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Numéro bloqué ou rate limiting dépassé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/otp/verify": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Vérifie le code OTP et authentifie l’utilisateur (inscription si le numéro est nouveau)",
+        "description": "Client navigateur (en-tête Origin) : le refresh token est posé dans le cookie httpOnly `safaro_rt` (SameSite=Strict, Path=/auth) et n’apparaît pas dans le corps. Garder l’access token en mémoire, jamais en localStorage.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyOtpInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Authentification réussie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide (numéro ou code mal formé)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Code incorrect ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpInvalidResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requête navigateur depuis une origine hors liste blanche CORS_ALLOWED_ORIGINS (anti-CSRF)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OriginNotAllowedResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Numéro bloqué après 5 tentatives invalides, ou rate limiting dépassé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneBlockedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/refresh": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Échange un refresh token contre une nouvelle paire access/refresh (rotation)",
+        "description": "Le refresh token présenté est immédiatement révoqué et remplacé. Réutiliser un refresh token déjà révoqué révoque toutes les sessions actives de l’utilisateur (détection de vol). Client navigateur : aucun corps requis, le token est lu dans le cookie httpOnly `safaro_rt` (envoyer la requête avec `credentials: include`) et le nouveau token est reposé en cookie. Client natif/serveur : `refreshToken` dans le corps. Un cookie invalide est effacé (401).",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Nouvelle paire de tokens émise",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Refresh token introuvable, expiré ou déjà révoqué",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRefreshTokenResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requête navigateur depuis une origine hors liste blanche CORS_ALLOWED_ORIGINS (anti-CSRF)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OriginNotAllowedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "auth"
+        ],
+        "summary": "Révoque le refresh token fourni (déconnexion de la session courante)",
+        "description": "Révoque le refresh token du cookie httpOnly `safaro_rt` (navigateur) ou du corps (client natif), puis efface le cookie.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogoutInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Session révoquée (idempotent : succès même si le token était déjà invalide)"
+          },
+          "400": {
+            "description": "Corps de requête invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Requête navigateur depuis une origine hors liste blanche CORS_ALLOWED_ORIGINS (anti-CSRF)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OriginNotAllowedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/me": {
+      "get": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Retourne le profil du porteur du token (jamais celui d’un autre utilisateur)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Profil de l’utilisateur authentifié",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Utilisateur introuvable (compte supprimé après émission du token)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserNotFoundResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "users"
+        ],
+        "summary": "Met à jour le profil du porteur du token (prénom/nom uniquement)",
+        "description": "Aucun autre champ (id, phone, role) ne peut être modifié par ce endpoint : ils sont silencieusement ignorés s’ils sont envoyés dans le corps de la requête.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProfileInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profil mis à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drivers/me": {
+      "post": {
+        "tags": [
+          "drivers"
+        ],
+        "summary": "Crée le profil chauffeur du porteur du token (rôle DRIVER)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Profil créé (statut KYC initial PENDING)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Le porteur du token n’a pas le rôle DRIVER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Un profil chauffeur existe déjà pour cet utilisateur",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverAlreadyExistsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "drivers"
+        ],
+        "summary": "Retourne le profil chauffeur du porteur du token (jamais celui d’un autre chauffeur)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Profil chauffeur",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Aucun profil chauffeur pour cet utilisateur",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverNotFoundResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drivers/me/documents": {
+      "post": {
+        "tags": [
+          "drivers"
+        ],
+        "summary": "Soumet (ou remplace) un document KYC du porteur du token",
+        "description": "Aucun upload de fichier réel en Phase 1 : seules les métadonnées et la valeur sensible (numéro de document) sont enregistrées, chiffrées en AES-256-GCM au niveau champ. Un même type de document est remplacé (upsert), pas dupliqué.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitKycDocumentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Document enregistré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Aucun profil chauffeur pour cet utilisateur",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverNotFoundResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drivers/me/availability": {
+      "patch": {
+        "tags": [
+          "drivers"
+        ],
+        "summary": "Change la disponibilité du chauffeur authentifié pour des courses",
+        "description": "Passer disponible (`isAvailable: true`) exige un KYC `APPROVED` et au moins un véhicule actif dans une catégorie activée en configuration (MOTO exclue en Phase 1).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAvailabilityInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Disponibilité mise à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Aucun profil chauffeur pour cet utilisateur",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverNotFoundResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "KYC non approuvé ou aucun véhicule valide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverNotEligibleResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drivers/{driverId}": {
+      "get": {
+        "tags": [
+          "drivers"
+        ],
+        "summary": "Retourne le profil complet d’un chauffeur, documents déchiffrés inclus (OPERATOR/ADMIN)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "driverId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Profil chauffeur",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverProfile"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux rôles OPERATOR et ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Chauffeur introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverNotFoundResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/drivers/{driverId}/kyc-status": {
+      "patch": {
+        "tags": [
+          "drivers"
+        ],
+        "summary": "Fait transitionner le statut KYC d’un chauffeur (OPERATOR/ADMIN uniquement)",
+        "description": "Machine à états : PENDING → UNDER_REVIEW → APPROVED | REJECTED, REJECTED → UNDER_REVIEW (resoumission). Toute autre transition est rejetée. Un chauffeur qui perd le statut APPROVED redevient automatiquement indisponible (`isAvailable: false`).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "driverId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewKycInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Statut KYC mis à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverProfile"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Transition de statut KYC invalide, ou corps de requête invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidKycTransitionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux rôles OPERATOR et ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Chauffeur introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverNotFoundResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vehicles": {
+      "post": {
+        "tags": [
+          "vehicles"
+        ],
+        "summary": "Enregistre un véhicule lié au chauffeur authentifié (rôle DRIVER)",
+        "description": "MOTO existe dans l’énumération mais est désactivée par configuration en Phase 1 : refusée avec 422. `ownerId` est optionnel et doit référencer un utilisateur de rôle FLEET_OWNER.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVehicleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Véhicule créé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vehicle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide (dont propriétaire non FLEET_OWNER)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé au rôle DRIVER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Aucun profil chauffeur pour cet utilisateur",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverNotFoundResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Plaque d’immatriculation déjà enregistrée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlateAlreadyExistsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Catégorie de véhicule désactivée en configuration (MOTO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleCategoryDisabledResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vehicles/me": {
+      "get": {
+        "tags": [
+          "vehicles"
+        ],
+        "summary": "Liste les véhicules du chauffeur authentifié",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Véhicules du chauffeur",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Vehicle"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Aucun profil chauffeur pour cet utilisateur",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverNotFoundResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vehicles/{vehicleId}": {
+      "get": {
+        "tags": [
+          "vehicles"
+        ],
+        "summary": "Retourne un véhicule (chauffeur propriétaire, FLEET_OWNER propriétaire, OPERATOR ou ADMIN)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "vehicleId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Véhicule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vehicle"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Le véhicule n’appartient pas au demandeur (chauffeur ou propriétaire de flotte)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Véhicule introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleNotFoundResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "vehicles"
+        ],
+        "summary": "Met à jour un véhicule (chauffeur propriétaire, OPERATOR ou ADMIN)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "vehicleId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVehicleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Véhicule mis à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vehicle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide (dont propriétaire non FLEET_OWNER)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Le véhicule n’appartient pas au demandeur, ou rôle non autorisé à modifier (ex. FLEET_OWNER)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Véhicule introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleNotFoundResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Plaque d’immatriculation déjà enregistrée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlateAlreadyExistsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Catégorie de véhicule désactivée en configuration (MOTO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleCategoryDisabledResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/zones": {
+      "post": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Crée une zone tarifaire (OPERATOR/ADMIN)",
+        "description": "Le polygone est fourni en GeoJSON (anneau fermé, WGS84/SRID 4326). Validé structurellement par zod puis géométriquement par PostGIS (`ST_IsValid`) avant insertion.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateZoneInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Zone créée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Zone"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide, ou géométrie de polygone invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidZoneGeometryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux rôles OPERATOR et ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ce code de zone est déjà utilisé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneCodeAlreadyExistsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Liste toutes les zones tarifaires (utilisateur authentifié, tout rôle)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Zones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Zone"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/zones/{zoneId}": {
+      "patch": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Met à jour une zone tarifaire (OPERATOR/ADMIN)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "zoneId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateZoneInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Zone mise à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Zone"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide, ou géométrie de polygone invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidZoneGeometryResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux rôles OPERATOR et ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Zone introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneNotFoundResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/zones/resolve": {
+      "post": {
+        "tags": [
+          "zones"
+        ],
+        "summary": "Retrouve la zone contenant un point GPS (ST_Contains PostGIS)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveZoneInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Zone contenant le point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Zone"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Aucune zone connue ne contient ce point",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointNotInAnyZoneResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fares": {
+      "post": {
+        "tags": [
+          "fares"
+        ],
+        "summary": "Crée une règle de tarif pour une zone et une catégorie de véhicule (OPERATOR/ADMIN)",
+        "description": "Un seul tarif actif par couple (zone, catégorie) — `zoneId` + `vehicleCategory` est unique.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFareRuleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Règle créée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FareRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux rôles OPERATOR et ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Zone introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ZoneNotFoundResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Une règle existe déjà pour cette zone et cette catégorie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FareRuleAlreadyExistsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Catégorie de véhicule désactivée en configuration (MOTO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleCategoryDisabledResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "fares"
+        ],
+        "summary": "Liste la grille tarifaire complète (OPERATOR/ADMIN)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Règles de tarif",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FareRule"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux rôles OPERATOR et ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fares/{fareRuleId}": {
+      "patch": {
+        "tags": [
+          "fares"
+        ],
+        "summary": "Met à jour une règle de tarif (OPERATOR/ADMIN)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "fareRuleId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFareRuleInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Règle mise à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FareRule"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux rôles OPERATOR et ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Règle introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FareRuleNotFoundResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Une règle existe déjà pour cette zone et cette catégorie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FareRuleAlreadyExistsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Catégorie de véhicule désactivée en configuration (MOTO)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VehicleCategoryDisabledResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fares/baggage-tiers": {
+      "post": {
+        "tags": [
+          "fares"
+        ],
+        "summary": "Crée un palier de supplément bagages (OPERATOR/ADMIN)",
+        "description": "Les paliers actifs ne doivent jamais se chevaucher (vérifié en service).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBaggageTierInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Palier créé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaggageSurchargeTier"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux rôles OPERATOR et ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ce palier chevauche un palier existant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaggageTierOverlapResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "fares"
+        ],
+        "summary": "Liste les paliers de supplément bagages (OPERATOR/ADMIN)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paliers de supplément bagages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BaggageSurchargeTier"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux rôles OPERATOR et ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fares/baggage-tiers/{tierId}": {
+      "patch": {
+        "tags": [
+          "fares"
+        ],
+        "summary": "Met à jour un palier de supplément bagages (OPERATOR/ADMIN)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "tierId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateBaggageTierInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Palier mis à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaggageSurchargeTier"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide, ou maxBags < minBags",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux rôles OPERATOR et ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Palier introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaggageTierNotFoundResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ce palier chevauche un palier existant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BaggageTierOverlapResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/fares/quote": {
+      "post": {
+        "tags": [
+          "fares"
+        ],
+        "summary": "Calcule un devis de prix aéroport ↔ zone (public, sans authentification, rate-limité)",
+        "description": "Résout la zone d’origine et de destination par point GPS (`ST_Contains`), exige qu’exactement l’une des deux soit la zone AEROPORT, applique la grille tarifaire de la catégorie demandée et le supplément bagages par palier. Le devis retourné (`id` + `fingerprint`) est la base du verrouillage tarifaire RF-03, consommé par le module `rides` à l’étape 5.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateQuoteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Devis calculé et verrouillé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Quote"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Origine ou destination hors de toute zone connue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointNotInAnyZoneResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Trajet non pris en charge (ni origine ni destination en zone AEROPORT, ou les deux), catégorie désactivée, ou aucune grille tarifaire active pour cette zone/catégorie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRouteResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limiting dépassé",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooManyRequestsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides": {
+      "post": {
+        "tags": [
+          "rides"
+        ],
+        "summary": "Crée une course en consommant un devis verrouillé (rôle PASSENGER)",
+        "description": "Le devis (`quoteId`) est vérifié (empreinte HMAC, expiration) puis marqué consommé de façon atomique — un devis ne peut servir qu’une seule fois (RF-03). Le prix, les zones, la catégorie et le nombre de bagages du devis deviennent immuables sur la course. `passengerId` est optionnel (cas diaspora RF-06 : le passager peut n’avoir aucun compte, identifié par `passengerPhone` uniquement). `scheduledAt` absent = réservation immédiate ; sinon doit être entre 30 minutes et 30 jours dans le futur (RF-01).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRideInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Course créée (statut REQUESTED)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide, ou passager désigné inexistant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidPassengerResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé au rôle PASSENGER",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Devis introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteNotFoundResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ce devis a déjà été consommé par une autre course",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteAlreadyConsumedResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Devis expiré, empreinte invalide, ou fenêtre de réservation programmée hors RF-01",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteExpiredResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "rides"
+        ],
+        "summary": "Liste les courses visibles par le porteur du token",
+        "description": "PASSENGER : ses courses (payeur ou passager). DRIVER : les courses qui lui sont assignées. OPERATOR/ADMIN : toutes les courses.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Courses visibles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Ride"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/{rideId}": {
+      "get": {
+        "tags": [
+          "rides"
+        ],
+        "summary": "Retourne le détail d’une course (payeur, passager, chauffeur assigné ou OPERATOR/ADMIN)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "rideId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Course",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cette course n’appartient pas au demandeur",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideAccessForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Course introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideNotFoundResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/{rideId}/assign": {
+      "post": {
+        "tags": [
+          "rides"
+        ],
+        "summary": "Assigne un chauffeur et un véhicule à une course REQUESTED (OPERATOR/ADMIN uniquement, étape 5)",
+        "description": "Le matching automatique est hors périmètre de cette étape (étape 11). Le chauffeur doit avoir un KYC `APPROVED` et le véhicule désigné doit lui appartenir, être actif et correspondre à la catégorie verrouillée sur la course. Génère le code de handshake à 4 chiffres (RF-04), stocké hashé : la valeur en clair n’est retournée qu’une seule fois, dans cette réponse.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "rideId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignDriverInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Course assignée (statut ASSIGNED), code de handshake en clair inclus une seule fois",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideWithHandshakeCode"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux rôles OPERATOR et ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Course, chauffeur ou véhicule introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideNotFoundResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Le statut de la course a changé entre sa lecture et l’écriture (requête concurrente) : recharger la course avant de réessayer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideConcurrentModificationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Transition illégale (course pas au statut REQUESTED), chauffeur non éligible (KYC non approuvé), ou véhicule non éligible (inactif, autre chauffeur, ou mauvaise catégorie)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverNotEligibleForAssignmentResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/{rideId}/en-route": {
+      "post": {
+        "tags": [
+          "rides"
+        ],
+        "summary": "Le chauffeur assigné signale qu’il est en route (ASSIGNED → DRIVER_EN_ROUTE)",
+        "description": "Mise à jour manuelle de statut, sans géolocalisation (le suivi temps réel est l’étape 7).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "rideId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Statut mis à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Transition illégale depuis le statut courant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRideTransitionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Le porteur du token n’est pas le chauffeur assigné à cette course",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideAccessForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Course introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideNotFoundResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Le statut de la course a changé entre sa lecture et l’écriture (requête concurrente) : recharger la course avant de réessayer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideConcurrentModificationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/{rideId}/arrived": {
+      "post": {
+        "tags": [
+          "rides"
+        ],
+        "summary": "Le chauffeur assigné signale son arrivée (DRIVER_EN_ROUTE → ARRIVED)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "rideId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Statut mis à jour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Transition illégale depuis le statut courant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRideTransitionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Le porteur du token n’est pas le chauffeur assigné à cette course",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideAccessForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Course introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideNotFoundResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Le statut de la course a changé entre sa lecture et l’écriture (requête concurrente) : recharger la course avant de réessayer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideConcurrentModificationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/{rideId}/start": {
+      "post": {
+        "tags": [
+          "rides"
+        ],
+        "summary": "Valide le code de handshake et démarre la course (ARRIVED → IN_PROGRESS, RF-04)",
+        "description": "Le chauffeur assigné saisit le code à 4 chiffres communiqué par le passager. 5 tentatives maximum (comme l’OTP) : au-delà, la course reste bloquée et nécessite l’intervention d’un opérateur.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "rideId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRideInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Course démarrée (statut IN_PROGRESS)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide, ou transition illégale depuis le statut courant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Code de validation incorrect, ou access token manquant/invalide/expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidHandshakeCodeResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Le porteur du token n’est pas le chauffeur assigné à cette course",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideAccessForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Course introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideNotFoundResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Le statut de la course a changé entre sa lecture et l’écriture (requête concurrente) : recharger la course avant de réessayer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideConcurrentModificationResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Nombre maximal de tentatives de validation atteint",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandshakeAttemptsExhaustedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/{rideId}/complete": {
+      "post": {
+        "tags": [
+          "rides"
+        ],
+        "summary": "Marque une course comme terminée (IN_PROGRESS → COMPLETED)",
+        "description": "Chauffeur assigné, OPERATOR ou ADMIN. Aucun rapprochement de paiement à cette étape (étape 8).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "rideId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Course terminée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Transition illégale depuis le statut courant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidRideTransitionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Le porteur du token n’est ni le chauffeur assigné ni OPERATOR/ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideAccessForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Course introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideNotFoundResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Le statut de la course a changé entre sa lecture et l’écriture (requête concurrente) : recharger la course avant de réessayer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideConcurrentModificationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/{rideId}/cancel": {
+      "post": {
+        "tags": [
+          "rides"
+        ],
+        "summary": "Annule une course, motif obligatoire",
+        "description": "Client (payeur ou passager) : jusqu’au statut ASSIGNED inclus. OPERATOR/ADMIN : à tout moment avant IN_PROGRESS. Les règles de pénalités financières sont hors périmètre de cette étape.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "rideId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelRideInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Course annulée",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide (motif manquant)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Cette course n’appartient pas au demandeur",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideAccessForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Course introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideNotFoundResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Le statut de la course a changé entre sa lecture et l’écriture (requête concurrente) : recharger la course avant de réessayer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideConcurrentModificationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Ce rôle ne peut plus annuler cette course à ce stade",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellationNotAllowedResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/rides/{rideId}/dispute": {
+      "post": {
+        "tags": [
+          "rides"
+        ],
+        "summary": "Ouvre un litige sur une course en cours (IN_PROGRESS → DISPUTED, OPERATOR/ADMIN)",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "rideId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisputeRideInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Course marquée en litige",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ride"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corps de requête invalide, ou transition illégale depuis le statut courant",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token manquant, invalide ou expiré",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnauthenticatedResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Réservé aux rôles OPERATOR et ADMIN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForbiddenResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Course introuvable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideNotFoundResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Le statut de la course a changé entre sa lecture et l’écriture (requête concurrente) : recharger la course avant de réessayer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RideConcurrentModificationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

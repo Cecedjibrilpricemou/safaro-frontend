@@ -1,0 +1,43 @@
+// Mise en page inspirée de la maquette : bandeau de marque en haut, panneau
+// blanc arrondi ancré en bas de l'écran (futur emplacement de la carte au-dessus).
+.home {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100dvh;
+  background: var(--sf-primary);
+}
+
+.home__brand {
+  padding: var(--sf-space-6) var(--sf-space-4);
+  color: var(--sf-on-primary);
+}
+
+.home__logo {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.home__signature {
+  margin: var(--sf-space-1) 0 0;
+  opacity: 0.85;
+}
+
+.home__sheet {
+  padding: var(--sf-space-5) var(--sf-space-4) calc(var(--sf-space-5) + env(safe-area-inset-bottom));
+  border-radius: var(--sf-radius-lg) var(--sf-radius-lg) 0 0;
+  background: var(--sf-surface);
+  box-shadow: var(--sf-shadow-sheet);
+}
+
+.home__title {
+  margin: 0;
+  font-size: var(--sf-font-size-xl);
+}
+
+.home__slogan {
+  margin: var(--sf-space-1) 0 var(--sf-space-5);
+  color: var(--sf-text-muted);
+}

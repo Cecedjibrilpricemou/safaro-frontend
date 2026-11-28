@@ -1,0 +1,8 @@
+node_modules
+dist
+coverage
+.angular
+package-lock.json
+
+# Copie de GET /docs/openapi.json du backend, réécrite par `npm run api:pull`.
+projects/api-client/spec/openapi.json

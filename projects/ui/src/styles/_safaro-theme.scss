@@ -1,0 +1,144 @@
+// Thème Safaro : jetons de design partagés par le front office et le back office.
+// Source : cahier des charges v1.1 et identite_visuelle_safaro.html (safaro-backend),
+// qui font foi. La maquette de référence (type « rider ») ne fournit que la mise en page :
+// ses couleurs bleu pétrole ne sont PAS reprises.
+//
+// Usage dans une application : `@use 'safaro-theme';` en tête de styles.scss
+// (chemin résolu par stylePreprocessorOptions.includePaths dans angular.json),
+// puis `@include safaro-theme.base;`. Les composants n'utilisent que les
+// variables CSS `--sf-*`, jamais de couleur en dur.
+
+@mixin tokens {
+  // Palette de marque
+  --sf-color-nimba: #0b6e4f; // Vert Nimba : couleur primaire (en-têtes, sélection, liens)
+  --sf-color-nimba-strong: #085041; // survol / pressé
+  --sf-color-nimba-soft: #e1f5ee; // fonds de sélection, puces actives
+  --sf-color-nimba-tint: #9fe1cb;
+  --sf-color-saffron: #f5a623; // Or Safran : boutons d'action principaux (CTA)
+  --sf-color-saffron-ink: #412402; // texte SUR Or Safran (le blanc ne passe pas le contraste AA)
+  --sf-color-night: #14213d; // Nuit Conakry : thème sombre, future app chauffeur
+  --sf-color-night-soft: #1d2c4f;
+  --sf-color-ivory: #f8f7f2; // fond d'application
+  --sf-color-ivory-deep: #f1efe8;
+  --sf-color-anthracite: #2b2d2f; // texte principal
+
+  // Rôles sémantiques (à utiliser dans les composants)
+  --sf-bg: var(--sf-color-ivory);
+  --sf-surface: #ffffff;
+  --sf-surface-muted: var(--sf-color-ivory-deep);
+  --sf-text: var(--sf-color-anthracite);
+  --sf-text-muted: #5f5e5a;
+  --sf-text-subtle: #888780;
+  --sf-border: #d3d1c7;
+  --sf-primary: var(--sf-color-nimba);
+  --sf-primary-hover: var(--sf-color-nimba-strong);
+  --sf-primary-soft: var(--sf-color-nimba-soft);
+  --sf-on-primary: #ffffff;
+  --sf-cta: var(--sf-color-saffron);
+  --sf-on-cta: var(--sf-color-saffron-ink);
+  --sf-focus-ring: 0 0 0 3px rgb(11 110 79 / 35%);
+  --sf-danger: #b42318;
+
+  // Typographie : pile système, aucune police téléchargée (budget < 300 Ko, réseau 2G/3G).
+  --sf-font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --sf-font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --sf-font-size-sm: 0.875rem;
+  --sf-font-size-md: 1rem;
+  --sf-font-size-lg: 1.25rem;
+  --sf-font-size-xl: 1.5rem;
+
+  // Formes et espacements (cartes arrondies et puces « pilule » de la maquette)
+  --sf-radius-sm: 8px;
+  --sf-radius-md: 12px;
+  --sf-radius-lg: 20px;
+  --sf-radius-pill: 999px;
+  --sf-space-1: 4px;
+  --sf-space-2: 8px;
+  --sf-space-3: 12px;
+  --sf-space-4: 16px;
+  --sf-space-5: 24px;
+  --sf-space-6: 32px;
+  --sf-shadow-card: 0 2px 12px rgb(20 33 61 / 8%);
+  --sf-shadow-sheet: 0 -4px 24px rgb(20 33 61 / 12%);
+
+  // Cible tactile minimale (accessibilité, cahier des charges §18)
+  --sf-touch-target: 48px;
+}
+
+@mixin base {
+  :root {
+    @include tokens;
+
+    color-scheme: light;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    min-height: 100%;
+    background: var(--sf-bg);
+    color: var(--sf-text);
+    font-family: var(--sf-font-sans);
+    font-size: var(--sf-font-size-md);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--sf-focus-ring);
+  }
+
+  // Boutons de base, alignés sur la maquette : CTA pleine largeur arrondi.
+  .sf-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--sf-space-2);
+    min-height: var(--sf-touch-target);
+    padding: 0 var(--sf-space-5);
+    border: 0;
+    border-radius: var(--sf-radius-md);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  .sf-button--cta {
+    background: var(--sf-cta);
+    color: var(--sf-on-cta);
+  }
+
+  .sf-button--primary {
+    background: var(--sf-primary);
+    color: var(--sf-on-primary);
+
+    &:hover:not(:disabled) {
+      background: var(--sf-primary-hover);
+    }
+  }
+
+  .sf-button--block {
+    width: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+}
